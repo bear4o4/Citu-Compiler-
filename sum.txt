@@ -1,0 +1,10 @@
+shro
+    sum = 0;
+    i = 0;
+    jabtak ( i < size )
+    shro
+        sum = mielo (sum + a[i]);
+        i = mielo (i + 1);
+    khatam
+    likho (sum);
+khatam

@@ -1,0 +1,13 @@
+shro
+    count = 0;
+    i = 0;
+    jabtak ( i < size )
+    shro
+        agar ( a[i] == 0 )
+        shro
+            count = mielo (count + 1);
+        khatam
+        i = mielo (i + 1);
+    khatam
+    likho (count);
+khatam

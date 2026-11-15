@@ -1,0 +1,13 @@
+shro
+    max = a[0];
+    i = 1;
+    jabtak ( i < size )
+    shro
+        agar ( a[i] > max )
+        shro
+            max = a[i];
+        khatam
+        i = mielo (i + 1);
+    khatam
+    likho (max);
+khatam
