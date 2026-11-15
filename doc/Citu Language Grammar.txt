@@ -1,0 +1,51 @@
+2. Citu Language Grammar
+The grammar below refines the CFG given in the shared chat. It is split into lexical rules and syntax rules.
+
+2.1 Lexical Rules (Tokens)
+Token Category	Lexeme / Pattern	Description
+SHRO	shro	Block start
+KHATAM	khatam	Block end
+JABTAK	jabtak	While-loop keyword
+AGAR	agar	If keyword
+MIELO	mielo	Assignment/update keyword
+LIKHO	likho	Print keyword
+ID	[a-zA-Z_][a-zA-Z0-9_]*	Identifier (e.g., max, i, size)
+NUMBER	[0-9]+	Integer literal
+RELOP	<, >, ==, <=, >=	Relational operator
+ASSIGN	=	Assignment
+PLUS	+	Addition
+MINUS	-	Subtraction
+STAR	*	Multiplication
+SLASH	/	Division
+LPAREN	(	Left parenthesis
+RPAREN	)	Right parenthesis
+LBRACKET	[	Left bracket (array access)
+RBRACKET	]	Right bracket
+SEMI	;	Statement terminator
+EOF	—	End of input
+Whitespace is skipped between tokens.
+
+2.2 Syntax Rules (Grammar)
+
+Program        → SHRO Block KHATAM EOF
+Block          → Statement Block | ε
+Statement      → Assignment SEMI
+               | WhileStatement
+               | IfStatement
+               | PrintStatement SEMI
+Assignment     → ID ASSIGN Expr
+               | ID ASSIGN MIELO LPAREN Expr RPAREN
+WhileStatement → JABTAK LPAREN Condition RPAREN SHRO Block KHATAM
+IfStatement    → AGAR LPAREN Condition RPAREN SHRO Block KHATAM
+PrintStatement → LIKHO LPAREN Expr RPAREN
+Condition      → Expr RELOP Expr
+Expr           → Expr PLUS Term
+               | Expr MINUS Term
+               | Term
+Term           → Term STAR Factor
+               | Term SLASH Factor
+               | Factor
+Factor         → LPAREN Expr RPAREN
+               | ID
+               | ID LBRACKET Expr RBRACKET
+               | NUMBER
