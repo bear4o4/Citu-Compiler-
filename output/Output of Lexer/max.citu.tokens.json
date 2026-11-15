@@ -1,0 +1,59 @@
+{
+	"source": "max.citu",
+	"tokens": [
+		{
+			"type": "SHRO",
+			"lexeme": "shro",
+			"line": 1,
+			"column": 1
+		},
+		{
+			"type": "ID",
+			"lexeme": "max",
+			"line": 2,
+			"column": 5
+		},
+		{
+			"type": "ASSIGN",
+			"lexeme": "=",
+			"line": 2,
+			"column": 9
+		},
+		{
+			"type": "ID",
+			"lexeme": "a",
+			"line": 2,
+			"column": 11
+		},
+		{
+			"type": "LBRACKET",
+			"lexeme": "[",
+			"line": 2,
+			"column": 12
+		},
+		{
+			"type": "NUMBER",
+			"lexeme": "0",
+			"line": 2,
+			"column": 13
+		},
+		{
+			"type": "RBRACKET",
+			"lexeme": "]",
+			"line": 2,
+			"column": 14
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 2,
+			"column": 15
+		},
+		{
+			"type": "END_OF_FILE",
+			"lexeme": "",
+			"line": -1,
+			"column": -1
+		}
+	]
+}

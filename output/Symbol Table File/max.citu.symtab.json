@@ -1,0 +1,34 @@
+{
+  "scopes": [
+    {
+      "level": 0,
+      "symbols": [
+        {
+          "name": "max",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 0
+        },
+        {
+          "name": "i",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 1
+        },
+        {
+          "name": "size",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 2
+        },
+        {
+          "name": "a",
+          "kind": "ARRAY",
+          "type": "int[]",
+          "location": 3,
+          "arraySize": 10
+        }
+      ]
+    }
+  ]
+}
