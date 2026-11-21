@@ -1,0 +1,327 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Citu Compiler  — Phase 2: Lexer + Parser
+//
+// Usage:
+//   citu_compiler <source.citu>
+//
+// Outputs (all in the output/ directory adjacent to the executable, or the
+// current working directory if that folder does not exist):
+//   output/Output of Lexer/<source>.tokens.json
+//   output/Output of Parser/<source>.ast.json
+//   output/Symbol Table File/<source>.symtab.json
+// ─────────────────────────────────────────────────────────────────────────────
+#include "lexer.h"
+#include "parser.h"
+#include "ast.h"
+#include "symbol_table.h"
+
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <filesystem>
+#include <string>
+#include <vector>
+#include <memory>
+
+namespace fs = std::filesystem;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// File I/O helpers
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string readFile(const fs::path& path) {
+    std::ifstream f(path);
+    if (!f) throw std::runtime_error("Cannot open input file: " + path.string());
+    return { std::istreambuf_iterator<char>(f), {} };
+}
+
+static void writeFile(const fs::path& path, const std::string& content) {
+    fs::create_directories(path.parent_path());
+    std::ofstream f(path);
+    if (!f) throw std::runtime_error("Cannot open output file: " + path.string());
+    f << content;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// JSON escape helper (handles \n \t \\ \")
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string jsonEscape(const std::string& s) {
+    std::string out;
+    out.reserve(s.size() + 4);
+    for (char c : s) {
+        switch (c) {
+            case '"':  out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n";  break;
+            case '\r': out += "\\r";  break;
+            case '\t': out += "\\t";  break;
+            default:   out += c;
+        }
+    }
+    return out;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tokens → JSON
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string tokensToJson(const std::string& sourceName,
+                                const std::vector<Token>& tokens) {
+    std::ostringstream j;
+    j << "{\n\t\"source\": \"" << jsonEscape(sourceName) << "\",\n";
+    j << "\t\"tokens\": [\n";
+
+    for (size_t i = 0; i < tokens.size(); ++i) {
+        const auto& t = tokens[i];
+        j << "\t\t{\n";
+        j << "\t\t\t\"type\": \""   << tokenTypeName(t.type)   << "\",\n";
+        j << "\t\t\t\"lexeme\": \"" << jsonEscape(t.lexeme)    << "\",\n";
+        j << "\t\t\t\"line\": "     << t.line                   << ",\n";
+        j << "\t\t\t\"column\": "   << t.column                 << "\n";
+        j << "\t\t}";
+        if (i + 1 < tokens.size()) j << ",";
+        j << "\n";
+    }
+    j << "\t]\n}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AST → JSON  (recursive visitor, indent-aware)
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string nodeToJson(const ASTNode* node, int indent);
+
+static std::string ind(int n) { return std::string(n * 2, ' '); }
+
+static std::string nodeToJson(const ASTNode* node, int indent) {
+    if (!node) return "null";
+
+    if (auto* n = dynamic_cast<const ProgramNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"Program\",\n";
+        j << ind(indent+1) << "\"block\": " << nodeToJson(n->block.get(), indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const BlockNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"Block\",\n";
+        j << ind(indent+1) << "\"statements\": [\n";
+        for (size_t i = 0; i < n->statements.size(); ++i) {
+            j << ind(indent+2) << nodeToJson(n->statements[i].get(), indent+2);
+            if (i + 1 < n->statements.size()) j << ",";
+            j << "\n";
+        }
+        j << ind(indent+1) << "]\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const AssignmentNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"Assignment\",\n";
+        j << ind(indent+1) << "\"target\": \"" << jsonEscape(n->target) << "\",\n";
+        j << ind(indent+1) << "\"index\": "    << nodeToJson(n->index.get(), indent+1) << ",\n";
+        j << ind(indent+1) << "\"value\": "    << nodeToJson(n->value.get(), indent+1) << ",\n";
+        j << ind(indent+1) << "\"usesMielo\": " << (n->usesMielo ? "true" : "false") << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const WhileNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"While\",\n";
+        j << ind(indent+1) << "\"condition\": " << nodeToJson(n->condition.get(), indent+1) << ",\n";
+        j << ind(indent+1) << "\"body\": "      << nodeToJson(n->body.get(),      indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const IfNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"If\",\n";
+        j << ind(indent+1) << "\"condition\": " << nodeToJson(n->condition.get(), indent+1) << ",\n";
+        j << ind(indent+1) << "\"thenBody\": "  << nodeToJson(n->thenBody.get(),  indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const PrintNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"Print\",\n";
+        j << ind(indent+1) << "\"expression\": " << nodeToJson(n->expression.get(), indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const BinaryOpNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"BinaryOp\",\n";
+        j << ind(indent+1) << "\"op\": \""    << jsonEscape(n->op) << "\",\n";
+        j << ind(indent+1) << "\"left\": "    << nodeToJson(n->left.get(),  indent+1) << ",\n";
+        j << ind(indent+1) << "\"right\": "   << nodeToJson(n->right.get(), indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const ArrayAccessNode*>(node)) {
+        std::ostringstream j;
+        j << "{\n";
+        j << ind(indent+1) << "\"node\": \"ArrayAccess\",\n";
+        j << ind(indent+1) << "\"arrayName\": \"" << jsonEscape(n->arrayName) << "\",\n";
+        j << ind(indent+1) << "\"index\": "        << nodeToJson(n->index.get(), indent+1) << "\n";
+        j << ind(indent)   << "}";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const IdentifierNode*>(node)) {
+        std::ostringstream j;
+        j << "{ \"node\": \"Identifier\", \"name\": \"" << jsonEscape(n->name) << "\" }";
+        return j.str();
+    }
+    if (auto* n = dynamic_cast<const NumberNode*>(node)) {
+        std::ostringstream j;
+        j << "{ \"node\": \"Number\", \"value\": " << n->value << " }";
+        return j.str();
+    }
+    return "{ \"node\": \"Unknown\" }";
+}
+
+static std::string astToJson(const std::string& sourceName, const ProgramNode* prog) {
+    std::ostringstream j;
+    j << "{\n";
+    j << "  \"source\": \"" << jsonEscape(sourceName) << "\",\n";
+    j << "  \"ast\": " << nodeToJson(prog, 1) << "\n";
+    j << "}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Symbol table → JSON
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string symtabToJson(const SymbolTable& st) {
+    std::ostringstream j;
+    j << "{\n  \"scopes\": [\n";
+
+    const auto& scopes = st.scopes();
+    for (size_t si = 0; si < scopes.size(); ++si) {
+        j << "    {\n";
+        j << "      \"level\": " << si << ",\n";
+        j << "      \"symbols\": [\n";
+
+        // Collect in a vector for deterministic output ordering
+        std::vector<const SymbolEntry*> entries;
+        for (const auto& [name, entry] : scopes[si])
+            entries.push_back(&entry);
+        // Sort by memoryLocation for stable output
+        std::sort(entries.begin(), entries.end(),
+            [](const SymbolEntry* a, const SymbolEntry* b){
+                return a->memoryLocation < b->memoryLocation;
+            });
+
+        for (size_t ei = 0; ei < entries.size(); ++ei) {
+            const auto* e = entries[ei];
+            j << "        {\n";
+            j << "          \"name\": \""     << jsonEscape(e->name)         << "\",\n";
+            j << "          \"kind\": \""     << symbolKindName(e->kind)     << "\",\n";
+            j << "          \"type\": \""     << jsonEscape(e->dataType)     << "\",\n";
+            j << "          \"location\": "   << e->memoryLocation           << "";
+            if (e->kind == SymbolKind::ARRAY) {
+                j << ",\n          \"arraySize\": " << e->arraySize;
+            }
+            j << "\n        }";
+            if (ei + 1 < entries.size()) j << ",";
+            j << "\n";
+        }
+
+        j << "      ]\n    }";
+        if (si + 1 < scopes.size()) j << ",";
+        j << "\n";
+    }
+    j << "  ]\n}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// main()
+// ─────────────────────────────────────────────────────────────────────────────
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        std::cerr << "Usage: citu_compiler <source.citu>\n";
+        return 1;
+    }
+
+    fs::path sourcePath(argv[1]);
+    std::string baseName = sourcePath.filename().string();
+
+    // ── 1. Read source ──────────────────────────────────────────────────────
+    std::string source;
+    try {
+        source = readFile(sourcePath);
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // ── 2. Lexer ────────────────────────────────────────────────────────────
+    std::vector<Token> tokens;
+    try {
+        Lexer lexer(source);
+        tokens = lexer.tokenize();
+    } catch (const LexerError& e) {
+        std::cerr << "[Lexer Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // Determine output root (sibling "output" folder next to the exe,
+    // falling back to CWD/output)
+    fs::path exeDir = fs::path(argv[0]).parent_path();
+    fs::path outputRoot = exeDir / "output";
+    if (!fs::exists(outputRoot)) {
+        // Try looking two levels up (common build layout: build/Release/exe)
+        fs::path candidate = exeDir.parent_path().parent_path() / "output";
+        if (fs::exists(candidate)) outputRoot = candidate;
+        else                       outputRoot = fs::current_path() / "output";
+    }
+
+    // Write tokens JSON
+    fs::path tokensPath = outputRoot / "Output of Lexer" / (baseName + ".tokens.json");
+    try {
+        writeFile(tokensPath, tokensToJson(baseName, tokens));
+        std::cout << "[Lexer]  Tokens written to: " << tokensPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // ── 3. Parser ───────────────────────────────────────────────────────────
+    std::unique_ptr<ProgramNode> ast;
+    Parser parser(tokens);
+    try {
+        ast = parser.parse();
+    } catch (const ParseError& e) {
+        std::cerr << "[Parser Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // Write AST JSON
+    fs::path astPath = outputRoot / "Output of Parser" / (baseName + ".ast.json");
+    try {
+        writeFile(astPath, astToJson(baseName, ast.get()));
+        std::cout << "[Parser] AST written to:    " << astPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // Write Symbol Table JSON
+    fs::path symtabPath = outputRoot / "Symbol Table File" / (baseName + ".symtab.json");
+    try {
+        writeFile(symtabPath, symtabToJson(parser.symbolTable()));
+        std::cout << "[Parser] Symbol table written to: " << symtabPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    std::cout << "\nCompilation successful.\n";
+    return 0;
+}

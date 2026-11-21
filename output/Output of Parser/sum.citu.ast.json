@@ -1,0 +1,71 @@
+{
+  "source": "sum.citu",
+  "ast": {
+    "node": "Program",
+    "block": {
+      "node": "Block",
+      "statements": [
+        {
+          "node": "Assignment",
+          "target": "sum",
+          "index": null,
+          "value": { "node": "Number", "value": 0 },
+          "usesMielo": false
+        },
+        {
+          "node": "Assignment",
+          "target": "i",
+          "index": null,
+          "value": { "node": "Number", "value": 0 },
+          "usesMielo": false
+        },
+        {
+          "node": "While",
+          "condition": {
+            "node": "BinaryOp",
+            "op": "<",
+            "left": { "node": "Identifier", "name": "i" },
+            "right": { "node": "Identifier", "name": "size" }
+          },
+          "body": {
+            "node": "Block",
+            "statements": [
+              {
+                "node": "Assignment",
+                "target": "sum",
+                "index": null,
+                "value": {
+                  "node": "BinaryOp",
+                  "op": "+",
+                  "left": { "node": "Identifier", "name": "sum" },
+                  "right": {
+                    "node": "ArrayAccess",
+                    "arrayName": "a",
+                    "index": { "node": "Identifier", "name": "i" }
+                  }
+                },
+                "usesMielo": true
+              },
+              {
+                "node": "Assignment",
+                "target": "i",
+                "index": null,
+                "value": {
+                  "node": "BinaryOp",
+                  "op": "+",
+                  "left": { "node": "Identifier", "name": "i" },
+                  "right": { "node": "Number", "value": 1 }
+                },
+                "usesMielo": true
+              }
+            ]
+          }
+        },
+        {
+          "node": "Print",
+          "expression": { "node": "Identifier", "name": "sum" }
+        }
+      ]
+    }
+  }
+}

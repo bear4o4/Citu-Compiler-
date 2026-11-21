@@ -1,0 +1,27 @@
+{
+  "scopes": [
+    {
+      "level": 0,
+      "symbols": [
+        {
+          "name": "sum",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 0
+        },
+        {
+          "name": "i",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 1
+        },
+        {
+          "name": "size",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 2
+        }
+      ]
+    }
+  ]
+}

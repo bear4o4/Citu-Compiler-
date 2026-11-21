@@ -1,1 +1,9 @@
 .vs/
+
+# Compiled object files
+*.obj
+*.pdb
+*.ilk
+
+# Build output
+build/

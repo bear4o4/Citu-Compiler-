@@ -1,0 +1,275 @@
+{
+	"source": "sum.citu",
+	"tokens": [
+		{
+			"type": "SHRO",
+			"lexeme": "shro",
+			"line": 1,
+			"column": 1
+		},
+		{
+			"type": "ID",
+			"lexeme": "sum",
+			"line": 2,
+			"column": 5
+		},
+		{
+			"type": "ASSIGN",
+			"lexeme": "=",
+			"line": 2,
+			"column": 9
+		},
+		{
+			"type": "NUMBER",
+			"lexeme": "0",
+			"line": 2,
+			"column": 11
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 2,
+			"column": 12
+		},
+		{
+			"type": "ID",
+			"lexeme": "i",
+			"line": 3,
+			"column": 5
+		},
+		{
+			"type": "ASSIGN",
+			"lexeme": "=",
+			"line": 3,
+			"column": 7
+		},
+		{
+			"type": "NUMBER",
+			"lexeme": "0",
+			"line": 3,
+			"column": 9
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 3,
+			"column": 10
+		},
+		{
+			"type": "JABTAK",
+			"lexeme": "jabtak",
+			"line": 4,
+			"column": 5
+		},
+		{
+			"type": "LPAREN",
+			"lexeme": "(",
+			"line": 4,
+			"column": 12
+		},
+		{
+			"type": "ID",
+			"lexeme": "i",
+			"line": 4,
+			"column": 14
+		},
+		{
+			"type": "RELOP_LT",
+			"lexeme": "<",
+			"line": 4,
+			"column": 16
+		},
+		{
+			"type": "ID",
+			"lexeme": "size",
+			"line": 4,
+			"column": 18
+		},
+		{
+			"type": "RPAREN",
+			"lexeme": ")",
+			"line": 4,
+			"column": 23
+		},
+		{
+			"type": "SHRO",
+			"lexeme": "shro",
+			"line": 5,
+			"column": 5
+		},
+		{
+			"type": "ID",
+			"lexeme": "sum",
+			"line": 6,
+			"column": 9
+		},
+		{
+			"type": "ASSIGN",
+			"lexeme": "=",
+			"line": 6,
+			"column": 13
+		},
+		{
+			"type": "MIELO",
+			"lexeme": "mielo",
+			"line": 6,
+			"column": 15
+		},
+		{
+			"type": "LPAREN",
+			"lexeme": "(",
+			"line": 6,
+			"column": 21
+		},
+		{
+			"type": "ID",
+			"lexeme": "sum",
+			"line": 6,
+			"column": 22
+		},
+		{
+			"type": "PLUS",
+			"lexeme": "+",
+			"line": 6,
+			"column": 26
+		},
+		{
+			"type": "ID",
+			"lexeme": "a",
+			"line": 6,
+			"column": 28
+		},
+		{
+			"type": "LBRACKET",
+			"lexeme": "[",
+			"line": 6,
+			"column": 29
+		},
+		{
+			"type": "ID",
+			"lexeme": "i",
+			"line": 6,
+			"column": 30
+		},
+		{
+			"type": "RBRACKET",
+			"lexeme": "]",
+			"line": 6,
+			"column": 31
+		},
+		{
+			"type": "RPAREN",
+			"lexeme": ")",
+			"line": 6,
+			"column": 32
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 6,
+			"column": 33
+		},
+		{
+			"type": "ID",
+			"lexeme": "i",
+			"line": 7,
+			"column": 9
+		},
+		{
+			"type": "ASSIGN",
+			"lexeme": "=",
+			"line": 7,
+			"column": 11
+		},
+		{
+			"type": "MIELO",
+			"lexeme": "mielo",
+			"line": 7,
+			"column": 13
+		},
+		{
+			"type": "LPAREN",
+			"lexeme": "(",
+			"line": 7,
+			"column": 19
+		},
+		{
+			"type": "ID",
+			"lexeme": "i",
+			"line": 7,
+			"column": 20
+		},
+		{
+			"type": "PLUS",
+			"lexeme": "+",
+			"line": 7,
+			"column": 22
+		},
+		{
+			"type": "NUMBER",
+			"lexeme": "1",
+			"line": 7,
+			"column": 24
+		},
+		{
+			"type": "RPAREN",
+			"lexeme": ")",
+			"line": 7,
+			"column": 25
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 7,
+			"column": 26
+		},
+		{
+			"type": "KHATAM",
+			"lexeme": "khatam",
+			"line": 8,
+			"column": 5
+		},
+		{
+			"type": "LIKHO",
+			"lexeme": "likho",
+			"line": 9,
+			"column": 5
+		},
+		{
+			"type": "LPAREN",
+			"lexeme": "(",
+			"line": 9,
+			"column": 11
+		},
+		{
+			"type": "ID",
+			"lexeme": "sum",
+			"line": 9,
+			"column": 12
+		},
+		{
+			"type": "RPAREN",
+			"lexeme": ")",
+			"line": 9,
+			"column": 15
+		},
+		{
+			"type": "SEMI",
+			"lexeme": ";",
+			"line": 9,
+			"column": 16
+		},
+		{
+			"type": "KHATAM",
+			"lexeme": "khatam",
+			"line": 10,
+			"column": 1
+		},
+		{
+			"type": "END_OF_FILE",
+			"lexeme": "",
+			"line": 10,
+			"column": 7
+		}
+	]
+}

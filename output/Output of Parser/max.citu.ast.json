@@ -12,10 +12,7 @@
           "value": {
             "node": "ArrayAccess",
             "arrayName": "a",
-            "index": {
-              "node": "Number",
-              "value": 0
-            }
+            "index": { "node": "Number", "value": 0 }
           },
           "usesMielo": false
         },
@@ -23,10 +20,7 @@
           "node": "Assignment",
           "target": "i",
           "index": null,
-          "value": {
-            "node": "Number",
-            "value": 1
-          },
+          "value": { "node": "Number", "value": 1 },
           "usesMielo": false
         },
         {
@@ -34,14 +28,8 @@
           "condition": {
             "node": "BinaryOp",
             "op": "<",
-            "left": {
-              "node": "Identifier",
-              "name": "i"
-            },
-            "right": {
-              "node": "Identifier",
-              "name": "size"
-            }
+            "left": { "node": "Identifier", "name": "i" },
+            "right": { "node": "Identifier", "name": "size" }
           },
           "body": {
             "node": "Block",
@@ -54,15 +42,9 @@
                   "left": {
                     "node": "ArrayAccess",
                     "arrayName": "a",
-                    "index": {
-                      "node": "Identifier",
-                      "name": "i"
-                    }
+                    "index": { "node": "Identifier", "name": "i" }
                   },
-                  "right": {
-                    "node": "Identifier",
-                    "name": "max"
-                  }
+                  "right": { "node": "Identifier", "name": "max" }
                 },
                 "thenBody": {
                   "node": "Block",
@@ -74,10 +56,7 @@
                       "value": {
                         "node": "ArrayAccess",
                         "arrayName": "a",
-                        "index": {
-                          "node": "Identifier",
-                          "name": "i"
-                        }
+                        "index": { "node": "Identifier", "name": "i" }
                       },
                       "usesMielo": false
                     }
@@ -91,14 +70,8 @@
                 "value": {
                   "node": "BinaryOp",
                   "op": "+",
-                  "left": {
-                    "node": "Identifier",
-                    "name": "i"
-                  },
-                  "right": {
-                    "node": "Number",
-                    "value": 1
-                  }
+                  "left": { "node": "Identifier", "name": "i" },
+                  "right": { "node": "Number", "value": 1 }
                 },
                 "usesMielo": true
               }
@@ -107,10 +80,7 @@
         },
         {
           "node": "Print",
-          "expression": {
-            "node": "Identifier",
-            "name": "max"
-          }
+          "expression": { "node": "Identifier", "name": "max" }
         }
       ]
     }

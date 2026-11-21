@@ -10,23 +10,23 @@
           "location": 0
         },
         {
-          "name": "i",
-          "kind": "VARIABLE",
-          "type": "int",
-          "location": 1
+          "name": "a",
+          "kind": "ARRAY",
+          "type": "int[]",
+          "location": 1,
+          "arraySize": 0
         },
         {
-          "name": "size",
+          "name": "i",
           "kind": "VARIABLE",
           "type": "int",
           "location": 2
         },
         {
-          "name": "a",
-          "kind": "ARRAY",
-          "type": "int[]",
-          "location": 3,
-          "arraySize": 10
+          "name": "size",
+          "kind": "VARIABLE",
+          "type": "int",
+          "location": 3
         }
       ]
     }

@@ -1,0 +1,85 @@
+{
+  "source": "even_numbers.citu",
+  "ast": {
+    "node": "Program",
+    "block": {
+      "node": "Block",
+      "statements": [
+        {
+          "node": "Assignment",
+          "target": "count",
+          "index": null,
+          "value": { "node": "Number", "value": 0 },
+          "usesMielo": false
+        },
+        {
+          "node": "Assignment",
+          "target": "i",
+          "index": null,
+          "value": { "node": "Number", "value": 0 },
+          "usesMielo": false
+        },
+        {
+          "node": "While",
+          "condition": {
+            "node": "BinaryOp",
+            "op": "<",
+            "left": { "node": "Identifier", "name": "i" },
+            "right": { "node": "Identifier", "name": "size" }
+          },
+          "body": {
+            "node": "Block",
+            "statements": [
+              {
+                "node": "If",
+                "condition": {
+                  "node": "BinaryOp",
+                  "op": "==",
+                  "left": {
+                    "node": "ArrayAccess",
+                    "arrayName": "a",
+                    "index": { "node": "Identifier", "name": "i" }
+                  },
+                  "right": { "node": "Number", "value": 0 }
+                },
+                "thenBody": {
+                  "node": "Block",
+                  "statements": [
+                    {
+                      "node": "Assignment",
+                      "target": "count",
+                      "index": null,
+                      "value": {
+                        "node": "BinaryOp",
+                        "op": "+",
+                        "left": { "node": "Identifier", "name": "count" },
+                        "right": { "node": "Number", "value": 1 }
+                      },
+                      "usesMielo": true
+                    }
+                  ]
+                }
+              },
+              {
+                "node": "Assignment",
+                "target": "i",
+                "index": null,
+                "value": {
+                  "node": "BinaryOp",
+                  "op": "+",
+                  "left": { "node": "Identifier", "name": "i" },
+                  "right": { "node": "Number", "value": 1 }
+                },
+                "usesMielo": true
+              }
+            ]
+          }
+        },
+        {
+          "node": "Print",
+          "expression": { "node": "Identifier", "name": "count" }
+        }
+      ]
+    }
+  }
+}
