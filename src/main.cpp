@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Citu Compiler  — Phase 2: Lexer + Parser
+// Citu Compiler  — Phase 2 + 3: Lexer + Parser + Semantic Analyzer
 //
 // Usage:
 //   citu_compiler <source.citu>
@@ -9,11 +9,13 @@
 //   output/Output of Lexer/<source>.tokens.json
 //   output/Output of Parser/<source>.ast.json
 //   output/Symbol Table File/<source>.symtab.json
+//   output/Semantic Analysis/<source>.semantic.json
 // ─────────────────────────────────────────────────────────────────────────────
 #include "lexer.h"
 #include "parser.h"
 #include "ast.h"
 #include "symbol_table.h"
+#include "semantic_analyzer.h"
 
 #include <iostream>
 #include <fstream>
@@ -22,6 +24,7 @@
 #include <string>
 #include <vector>
 #include <memory>
+#include <algorithm>
 
 namespace fs = std::filesystem;
 
@@ -241,6 +244,63 @@ static std::string symtabToJson(const SymbolTable& st) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Semantic analysis result → JSON
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string semanticToJson(const std::string& sourceName,
+                                  const SemanticAnalyzer& sa) {
+    const auto& issues = sa.issues();
+
+    // Count errors and warnings
+    int errorCount = 0, warnCount = 0;
+    for (const auto& i : issues) {
+        if (i.kind == SemanticIssue::Kind::ERROR)   ++errorCount;
+        else                                         ++warnCount;
+    }
+
+    std::string status = errorCount > 0 ? "ERRORS"
+                       : warnCount  > 0 ? "WARNINGS"
+                       :                  "PASSED";
+
+    std::ostringstream j;
+    j << "{\n";
+    j << "  \"source\": \""  << jsonEscape(sourceName) << "\",\n";
+    j << "  \"status\": \""  << status << "\",\n";
+    j << "  \"errorCount\": "   << errorCount << ",\n";
+    j << "  \"warningCount\": " << warnCount  << ",\n";
+
+    // Errors
+    j << "  \"errors\": [\n";
+    bool firstErr = true;
+    for (const auto& i : issues) {
+        if (i.kind != SemanticIssue::Kind::ERROR) continue;
+        if (!firstErr) j << ",\n";
+        firstErr = false;
+        j << "    {\n";
+        j << "      \"code\": \""    << jsonEscape(i.code)    << "\",\n";
+        j << "      \"line\": "      << i.line                << ",\n";
+        j << "      \"message\": \"" << jsonEscape(i.message) << "\"\n";
+        j << "    }";
+    }
+    j << "\n  ],\n";
+
+    // Warnings
+    j << "  \"warnings\": [\n";
+    bool firstWarn = true;
+    for (const auto& i : issues) {
+        if (i.kind != SemanticIssue::Kind::WARNING) continue;
+        if (!firstWarn) j << ",\n";
+        firstWarn = false;
+        j << "    {\n";
+        j << "      \"code\": \""    << jsonEscape(i.code)    << "\",\n";
+        j << "      \"line\": "      << i.line                << ",\n";
+        j << "      \"message\": \"" << jsonEscape(i.message) << "\"\n";
+        j << "    }";
+    }
+    j << "\n  ]\n}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // main()
 // ─────────────────────────────────────────────────────────────────────────────
 int main(int argc, char* argv[]) {
@@ -319,6 +379,28 @@ int main(int argc, char* argv[]) {
         std::cout << "[Parser] Symbol table written to: " << symtabPath << "\n";
     } catch (const std::exception& e) {
         std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // ── 4. Semantic Analyzer ────────────────────────────────────────────────
+    SemanticAnalyzer semantic(parser.symbolTable());
+    bool semOk = semantic.analyze(ast.get());
+
+    // Write Semantic Analysis JSON
+    fs::path semPath = outputRoot / "Semantic Analysis" / (baseName + ".semantic.json");
+    try {
+        writeFile(semPath, semanticToJson(baseName, semantic));
+        std::cout << "[Semantic] Report written to: " << semPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    if (!semOk) {
+        std::cerr << "\nSemantic analysis FAILED — "
+                  << std::count_if(semantic.issues().begin(), semantic.issues().end(),
+                        [](const SemanticIssue& i){ return i.kind == SemanticIssue::Kind::ERROR; })
+                  << " error(s). See " << semPath << "\n";
         return 1;
     }
 

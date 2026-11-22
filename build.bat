@@ -18,7 +18,8 @@ cl.exe /std:c++17 /EHsc /O2 ^
   "%SRC%\main.cpp" ^
   "%SRC%\lexer.cpp" ^
   "%SRC%\parser.cpp" ^
-  "%SRC%\symbol_table_impl.cpp"
+  "%SRC%\symbol_table_impl.cpp" ^
+  "%SRC%\semantic_analyzer.cpp"
 
 if %ERRORLEVEL% == 0 (
     echo.
