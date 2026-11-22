@@ -32,10 +32,46 @@ bool SemanticAnalyzer::hasWarnings() const {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// collectLhsNames() — pre-pass: recursively gathers every name that ever
+// appears on the left-hand side of an assignment across the whole program.
+// Variables NOT in this set are considered externally-provided inputs
+// (like function parameters) and are pre-marked as initialized.
+// ─────────────────────────────────────────────────────────────────────────────
+void SemanticAnalyzer::collectLhsNames(const BlockNode* block,
+                                        std::unordered_set<std::string>& lhsNames) {
+    if (!block) return;
+    for (const auto& stmt : block->statements) {
+        if (auto* a = dynamic_cast<const AssignmentNode*>(stmt.get())) {
+            lhsNames.insert(a->target);
+        } else if (auto* w = dynamic_cast<const WhileNode*>(stmt.get())) {
+            collectLhsNames(w->body.get(), lhsNames);
+        } else if (auto* f = dynamic_cast<const IfNode*>(stmt.get())) {
+            collectLhsNames(f->thenBody.get(), lhsNames);
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // analyze() — entry point
 // ─────────────────────────────────────────────────────────────────────────────
 bool SemanticAnalyzer::analyze(const ProgramNode* program) {
     if (!program || !program->block) return true;
+
+    // Pre-pass: find all names that are ever assigned inside this program.
+    // Any name that is NEVER assigned is an external input (pre-initialized).
+    std::unordered_set<std::string> lhsNames;
+    collectLhsNames(program->block.get(), lhsNames);
+
+    // Mark all symbols in the symbol table that are NOT assigned as externals
+    for (const auto& scope : symtab_.scopes()) {
+        for (const auto& [name, entry] : scope) {
+            if (!lhsNames.count(name)) {
+                initialized_.insert(name);   // treat as pre-initialized external
+                externalNames_.insert(name);
+            }
+        }
+    }
+
     visitBlock(program->block.get());
     checkUnused();
     return !hasErrors();
@@ -205,7 +241,7 @@ std::string SemanticAnalyzer::inferType(const ASTNode* expr) {
             if (auto* rNum = dynamic_cast<const NumberNode*>(n->right.get())) {
                 if (rNum->value == 0) {
                     addWarning("DIV_BY_ZERO",
-                        "Division by literal zero — this will cause a runtime error",
+                        "Division by literal zero - this will cause a runtime error",
                         n->line);
                 }
             }
@@ -250,13 +286,13 @@ void SemanticAnalyzer::requireType(const ASTNode* expr,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// checkUnused(): warn about variables that were assigned but never read
+// checkUnused(): warn about variables that were assigned but never read.
+// External inputs are excluded — they're consumed by the host, not this block.
 // ─────────────────────────────────────────────────────────────────────────────
 void SemanticAnalyzer::checkUnused() {
     for (const auto& name : initialized_) {
+        if (externalNames_.count(name)) continue;   // skip external inputs
         if (!read_.count(name)) {
-            // Find the line from the symbol table if possible
-            // (we don't store assign-line in the symtab, so use line 0)
             std::ostringstream msg;
             msg << "Variable '" << name
                 << "' is assigned but its value is never read";

@@ -58,6 +58,8 @@ private:
     std::unordered_set<std::string> arrayNames_;
     // Tracks names confirmed as scalars (used without [])
     std::unordered_set<std::string> scalarNames_;
+    // Names identified as external inputs (never assigned in this program)
+    std::unordered_set<std::string> externalNames_;
 
     // ── AST visitors ──────────────────────────────────────────────────────
     void visitBlock(const BlockNode* block);
@@ -78,6 +80,10 @@ private:
     // ── Issue helpers ─────────────────────────────────────────────────────
     void addError  (const std::string& code, const std::string& msg, int line);
     void addWarning(const std::string& code, const std::string& msg, int line);
+
+    // ── Pre-pass: collect all names that appear on a LHS anywhere ─────────
+    void collectLhsNames(const BlockNode* block,
+                         std::unordered_set<std::string>& lhsNames);
 
     // ── Unused-variable scan (runs after the main walk) ───────────────────
     void checkUnused();
