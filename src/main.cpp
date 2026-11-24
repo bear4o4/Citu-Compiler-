@@ -1,21 +1,23 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Citu Compiler  — Phase 2 + 3: Lexer + Parser + Semantic Analyzer
+// Citu Compiler  — Phase 2 + 3 + 4: Lexer + Parser + Semantic + TAC Gen
 //
 // Usage:
 //   citu_compiler <source.citu>
 //
-// Outputs (all in the output/ directory adjacent to the executable, or the
-// current working directory if that folder does not exist):
+// Outputs (all in the output/ directory adjacent to the executable):
 //   output/Output of Lexer/<source>.tokens.json
 //   output/Output of Parser/<source>.ast.json
 //   output/Symbol Table File/<source>.symtab.json
 //   output/Semantic Analysis/<source>.semantic.json
+//   output/Intermediate Code/<source>.tac          (human-readable)
+//   output/Intermediate Code/<source>.tac.json     (structured JSON)
 // ─────────────────────────────────────────────────────────────────────────────
 #include "lexer.h"
 #include "parser.h"
 #include "ast.h"
 #include "symbol_table.h"
 #include "semantic_analyzer.h"
+#include "tac_generator.h"
 
 #include <iostream>
 #include <fstream>
@@ -301,6 +303,125 @@ static std::string semanticToJson(const std::string& sourceName,
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// TAC → human-readable text (.tac)
+//
+// Format per instruction type:
+//   ASSIGN      →  dest = src
+//   BINARY_OP   →  dest = arg1 op arg2
+//   ARRAY_READ  →  dest = arr[idx]
+//   ARRAY_WRITE →  arr[idx] = val
+//   LABEL       →  Lx:
+//   GOTO        →  goto Lx
+//   IF_GOTO     →  if arg1 relop arg2 goto Lx
+//   PRINT       →  print val
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string tacToText(const TACProgram& prog) {
+    std::ostringstream out;
+    out << "# TAC for: " << prog.source << "\n\n";
+
+    for (const auto& ins : prog.instructions) {
+        switch (ins.op) {
+            case TACOp::ASSIGN:
+                out << "    " << ins.result << " = " << ins.arg1 << "\n";
+                break;
+            case TACOp::BINARY_OP:
+                out << "    " << ins.result << " = " << ins.arg1
+                    << " " << ins.extra << " " << ins.arg2 << "\n";
+                break;
+            case TACOp::ARRAY_READ:
+                out << "    " << ins.result << " = " << ins.arg1
+                    << "[" << ins.arg2 << "]\n";
+                break;
+            case TACOp::ARRAY_WRITE:
+                out << "    " << ins.result << "[" << ins.arg2
+                    << "] = " << ins.arg1 << "\n";
+                break;
+            case TACOp::LABEL:
+                out << ins.result << ":\n";
+                break;
+            case TACOp::GOTO:
+                out << "    goto " << ins.result << "\n";
+                break;
+            case TACOp::IF_GOTO:
+                out << "    if " << ins.arg1 << " " << ins.extra
+                    << " " << ins.arg2 << " goto " << ins.result << "\n";
+                break;
+            case TACOp::PRINT:
+                out << "    print " << ins.arg1 << "\n";
+                break;
+        }
+    }
+    return out.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// TAC → JSON (.tac.json)
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string tacToJson(const TACProgram& prog) {
+    std::ostringstream j;
+    j << "{\n";
+    j << "  \"source\": \"" << jsonEscape(prog.source) << "\",\n";
+    j << "  \"instructionCount\": " << prog.instructions.size() << ",\n";
+    j << "  \"instructions\": [\n";
+
+    for (size_t i = 0; i < prog.instructions.size(); ++i) {
+        const auto& ins = prog.instructions[i];
+        j << "    {\n";
+        j << "      \"op\": \"" << tacOpName(ins.op) << "\"";
+
+        // Emit only the fields that are non-empty for this op
+        auto field = [&](const std::string& key, const std::string& val) {
+            if (!val.empty())
+                j << ",\n      \"" << key << "\": \"" << jsonEscape(val) << "\"";
+        };
+
+        switch (ins.op) {
+            case TACOp::ASSIGN:
+                field("result", ins.result);
+                field("arg1",   ins.arg1);
+                break;
+            case TACOp::BINARY_OP:
+                field("result",   ins.result);
+                field("arg1",     ins.arg1);
+                field("operator", ins.extra);
+                field("arg2",     ins.arg2);
+                break;
+            case TACOp::ARRAY_READ:
+                field("result",    ins.result);
+                field("arrayName", ins.arg1);
+                field("index",     ins.arg2);
+                break;
+            case TACOp::ARRAY_WRITE:
+                field("arrayName", ins.result);
+                field("value",     ins.arg1);
+                field("index",     ins.arg2);
+                break;
+            case TACOp::LABEL:
+                field("label", ins.result);
+                break;
+            case TACOp::GOTO:
+                field("label", ins.result);
+                break;
+            case TACOp::IF_GOTO:
+                field("arg1",  ins.arg1);
+                field("relop", ins.extra);
+                field("arg2",  ins.arg2);
+                field("label", ins.result);
+                break;
+            case TACOp::PRINT:
+                field("value", ins.arg1);
+                break;
+        }
+
+        j << "\n    }";
+        if (i + 1 < prog.instructions.size()) j << ",";
+        j << "\n";
+    }
+    j << "  ]\n}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // main()
 // ─────────────────────────────────────────────────────────────────────────────
 int main(int argc, char* argv[]) {
@@ -401,6 +522,30 @@ int main(int argc, char* argv[]) {
                   << std::count_if(semantic.issues().begin(), semantic.issues().end(),
                         [](const SemanticIssue& i){ return i.kind == SemanticIssue::Kind::ERROR; })
                   << " error(s). See " << semPath << "\n";
+        return 1;
+    }
+
+    // ── 5. TAC Code Generation ───────────────────────────────────────────────
+    TACGenerator tacGen;
+    TACProgram   tacProg = tacGen.generate(baseName, ast.get());
+
+    // Write human-readable .tac
+    fs::path tacTextPath = outputRoot / "Intermediate Code" / (baseName + ".tac");
+    try {
+        writeFile(tacTextPath, tacToText(tacProg));
+        std::cout << "[CodeGen] TAC text written to:  " << tacTextPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // Write structured .tac.json
+    fs::path tacJsonPath = outputRoot / "Intermediate Code" / (baseName + ".tac.json");
+    try {
+        writeFile(tacJsonPath, tacToJson(tacProg));
+        std::cout << "[CodeGen] TAC JSON written to:  " << tacJsonPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
         return 1;
     }
 
