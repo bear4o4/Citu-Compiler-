@@ -1,0 +1,69 @@
+{
+  "source": "sum.citu",
+  "instructionCount": 12,
+  "instructions": [
+    {
+      "op": "ASSIGN",
+      "result": "sum",
+      "arg1": "0"
+    },
+    {
+      "op": "ASSIGN",
+      "result": "i",
+      "arg1": "0"
+    },
+    {
+      "op": "LABEL",
+      "label": "L0"
+    },
+    {
+      "op": "IF_GOTO",
+      "arg1": "i",
+      "relop": ">=",
+      "arg2": "size",
+      "label": "L1"
+    },
+    {
+      "op": "ARRAY_READ",
+      "result": "t0",
+      "arrayName": "a",
+      "index": "i"
+    },
+    {
+      "op": "BINARY_OP",
+      "result": "t1",
+      "arg1": "sum",
+      "operator": "+",
+      "arg2": "t0"
+    },
+    {
+      "op": "ASSIGN",
+      "result": "sum",
+      "arg1": "t1"
+    },
+    {
+      "op": "BINARY_OP",
+      "result": "t2",
+      "arg1": "i",
+      "operator": "+",
+      "arg2": "1"
+    },
+    {
+      "op": "ASSIGN",
+      "result": "i",
+      "arg1": "t2"
+    },
+    {
+      "op": "GOTO",
+      "label": "L0"
+    },
+    {
+      "op": "LABEL",
+      "label": "L1"
+    },
+    {
+      "op": "PRINT",
+      "value": "sum"
+    }
+  ]
+}
