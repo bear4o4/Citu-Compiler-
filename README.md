@@ -95,6 +95,9 @@ Citu Compiler/
 │   ├── parser.h / parser.cpp     # Recursive-descent LL parser
 │   ├── semantic_analyzer.h       # SemanticAnalyzer interface
 │   ├── semantic_analyzer.cpp     # SemanticAnalyzer implementation
+│   ├── tac.h                     # Three-Address Code (TAC) structures
+│   ├── tac_generator.h / .cpp    # Code Gen 1 (1-1): AST -> TAC
+│   ├── tac_optimizer.h / .cpp    # Code Gen 2: TAC local & peephole optimizer
 │   └── main.cpp                  # Entry point: full pipeline
 │
 ├── doc/
@@ -102,10 +105,12 @@ Citu Compiler/
 │   └── Citu Language Grammar.txt
 │
 ├── output/
-│   ├── Output of Lexer/          # <name>.citu.tokens.json
-│   ├── Output of Parser/         # <name>.citu.ast.json
-│   ├── Symbol Table File/        # <name>.citu.symtab.json
-│   └── Semantic Analysis/        # <name>.citu.semantic.json
+│   ├── Output of Lexer/                # <name>.citu.tokens.json
+│   ├── Output of Parser/               # <name>.citu.ast.json
+│   ├── Symbol Table File/              # <name>.citu.symtab.json
+│   ├── Semantic Analysis/              # <name>.citu.semantic.json
+│   ├── Intermediate Code/              # <name>.citu.tac + .tac.json
+│   └── Optimized Intermediate Code/    # <name>.citu.opt.tac + .opt.tac.json
 │
 ├── max.citu                      # Sample: find maximum in array
 ├── sum.citu                      # Sample: sum of array
@@ -134,6 +139,16 @@ Citu Compiler/
        ▼
   ┌──────────────────┐    semantic.json
   │ Semantic Analyzer│ ──────────────►  output/Semantic Analysis/
+  └────┬─────────────┘
+       │  validated AST
+       ▼
+  ┌──────────────────┐    .tac + .tac.json
+  │  TAC Generator   │ ──────────────►  output/Intermediate Code/
+  └────┬─────────────┘
+       │  1-1 TAC
+       ▼
+  ┌──────────────────┐    .opt.tac + .opt.tac.json
+  │  TAC Optimizer   │ ──────────────►  output/Optimized Intermediate Code/
   └──────────────────┘
 ```
 
@@ -178,6 +193,10 @@ build\citu_compiler.exe max.citu
 [Parser] AST written to:    output\Output of Parser\max.citu.ast.json
 [Parser] Symbol table written to: output\Symbol Table File\max.citu.symtab.json
 [Semantic] Report written to: output\Semantic Analysis\max.citu.semantic.json
+[CodeGen] TAC text written to:  output\Intermediate Code\max.citu.tac
+[CodeGen] TAC JSON written to:  output\Intermediate Code\max.citu.tac.json
+[CodeGen2] Optimized TAC text written to: output\Optimized Intermediate Code\max.citu.opt.tac
+[CodeGen2] Optimized TAC JSON written to: output\Optimized Intermediate Code\max.citu.opt.tac.json
 
 Compilation successful.
 ```
@@ -368,6 +387,8 @@ Semantic analysis FAILED — 1 error(s).
 | Phase 1 | ✅ Complete | Language design, grammar, data structures, intermediate file format spec |
 | Phase 2 | ✅ Complete | Lexer + Parser → `tokens.json`, `ast.json`, `symtab.json` |
 | Phase 3 | ✅ Complete | Semantic Analyzer → `semantic.json` |
+| Phase 4 (Part 1) | ✅ Complete | Code Gen 1 (1-1) → `.tac` and `.tac.json` |
+| Phase 4 (Part 2) | ✅ Complete | Code Gen 2 (Slightly Optimized) → `.opt.tac` and `.opt.tac.json` |
 
 ---
 
