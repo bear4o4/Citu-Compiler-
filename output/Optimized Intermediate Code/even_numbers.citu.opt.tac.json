@@ -1,0 +1,81 @@
+{
+  "source": "even_numbers.citu",
+  "originalInstructionCount": 14,
+  "optimizedInstructionCount": 12,
+  "optimizations": {
+    "passesRun": 2,
+    "constantFolds": 0,
+    "algebraicSimplifications": 0,
+    "copyPropagations": 0,
+    "commonSubexprElims": 0,
+    "tempCoalesces": 2,
+    "deadCodeElims": 0,
+    "controlFlowCleanups": 0
+  },
+  "instructions": [
+    {
+      "op": "ASSIGN",
+      "result": "count",
+      "arg1": "0"
+    },
+    {
+      "op": "ASSIGN",
+      "result": "i",
+      "arg1": "0"
+    },
+    {
+      "op": "LABEL",
+      "label": "L0"
+    },
+    {
+      "op": "IF_GOTO",
+      "arg1": "i",
+      "relop": ">=",
+      "arg2": "size",
+      "label": "L1"
+    },
+    {
+      "op": "ARRAY_READ",
+      "result": "t0",
+      "arrayName": "a",
+      "index": "i"
+    },
+    {
+      "op": "IF_GOTO",
+      "arg1": "t0",
+      "relop": "!=",
+      "arg2": "0",
+      "label": "L2"
+    },
+    {
+      "op": "BINARY_OP",
+      "result": "count",
+      "arg1": "count",
+      "operator": "+",
+      "arg2": "1"
+    },
+    {
+      "op": "LABEL",
+      "label": "L2"
+    },
+    {
+      "op": "BINARY_OP",
+      "result": "i",
+      "arg1": "i",
+      "operator": "+",
+      "arg2": "1"
+    },
+    {
+      "op": "GOTO",
+      "label": "L0"
+    },
+    {
+      "op": "LABEL",
+      "label": "L1"
+    },
+    {
+      "op": "PRINT",
+      "value": "count"
+    }
+  ]
+}
