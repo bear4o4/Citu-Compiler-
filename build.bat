@@ -20,7 +20,8 @@ cl.exe /std:c++17 /EHsc /O2 ^
   "%SRC%\parser.cpp" ^
   "%SRC%\symbol_table_impl.cpp" ^
   "%SRC%\semantic_analyzer.cpp" ^
-  "%SRC%\tac_generator.cpp"
+  "%SRC%\tac_generator.cpp" ^
+  "%SRC%\tac_optimizer.cpp"
 
 if %ERRORLEVEL% == 0 (
     echo.

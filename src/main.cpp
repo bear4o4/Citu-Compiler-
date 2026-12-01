@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Citu Compiler  — Phase 2 + 3 + 4: Lexer + Parser + Semantic + TAC Gen
+// Citu Compiler  — Phase 2 + 3 + 4 (Part 1 & 2):
+//   Lexer + Parser + Semantic + TAC Gen 1 (1-1) + TAC Gen 2 (Optimized)
 //
 // Usage:
 //   citu_compiler <source.citu>
@@ -9,8 +10,10 @@
 //   output/Output of Parser/<source>.ast.json
 //   output/Symbol Table File/<source>.symtab.json
 //   output/Semantic Analysis/<source>.semantic.json
-//   output/Intermediate Code/<source>.tac          (human-readable)
-//   output/Intermediate Code/<source>.tac.json     (structured JSON)
+//   output/Intermediate Code/<source>.tac               (Code Gen 1: 1-1)
+//   output/Intermediate Code/<source>.tac.json
+//   output/Optimized Intermediate Code/<source>.opt.tac (Code Gen 2: Opt)
+//   output/Optimized Intermediate Code/<source>.opt.tac.json
 // ─────────────────────────────────────────────────────────────────────────────
 #include "lexer.h"
 #include "parser.h"
@@ -18,6 +21,7 @@
 #include "symbol_table.h"
 #include "semantic_analyzer.h"
 #include "tac_generator.h"
+#include "tac_optimizer.h"
 
 #include <iostream>
 #include <fstream>
@@ -422,6 +426,127 @@ static std::string tacToJson(const TACProgram& prog) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Optimized TAC → human-readable text (.opt.tac) & JSON (.opt.tac.json)
+// ─────────────────────────────────────────────────────────────────────────────
+static std::string optTacToText(const TACProgram& optProg,
+                                size_t origCount,
+                                const OptimizationStats& stats) {
+    std::ostringstream out;
+    out << "# Optimized TAC for: " << optProg.source << "\n";
+    out << "# Instructions: " << origCount << " -> " << optProg.instructions.size()
+        << " (passes: " << stats.passesRun
+        << ", optimizations applied: " << stats.totalOptimizations() << ")\n\n";
+
+    for (const auto& ins : optProg.instructions) {
+        switch (ins.op) {
+            case TACOp::ASSIGN:
+                out << "    " << ins.result << " = " << ins.arg1 << "\n";
+                break;
+            case TACOp::BINARY_OP:
+                out << "    " << ins.result << " = " << ins.arg1
+                    << " " << ins.extra << " " << ins.arg2 << "\n";
+                break;
+            case TACOp::ARRAY_READ:
+                out << "    " << ins.result << " = " << ins.arg1
+                    << "[" << ins.arg2 << "]\n";
+                break;
+            case TACOp::ARRAY_WRITE:
+                out << "    " << ins.result << "[" << ins.arg2
+                    << "] = " << ins.arg1 << "\n";
+                break;
+            case TACOp::LABEL:
+                out << ins.result << ":\n";
+                break;
+            case TACOp::GOTO:
+                out << "    goto " << ins.result << "\n";
+                break;
+            case TACOp::IF_GOTO:
+                out << "    if " << ins.arg1 << " " << ins.extra
+                    << " " << ins.arg2 << " goto " << ins.result << "\n";
+                break;
+            case TACOp::PRINT:
+                out << "    print " << ins.arg1 << "\n";
+                break;
+        }
+    }
+    return out.str();
+}
+
+static std::string optTacToJson(const TACProgram& optProg,
+                                size_t origCount,
+                                const OptimizationStats& stats) {
+    std::ostringstream j;
+    j << "{\n";
+    j << "  \"source\": \"" << jsonEscape(optProg.source) << "\",\n";
+    j << "  \"originalInstructionCount\": " << origCount << ",\n";
+    j << "  \"optimizedInstructionCount\": " << optProg.instructions.size() << ",\n";
+    j << "  \"optimizations\": {\n";
+    j << "    \"passesRun\": " << stats.passesRun << ",\n";
+    j << "    \"constantFolds\": " << stats.constantFolds << ",\n";
+    j << "    \"algebraicSimplifications\": " << stats.algebraicSimplifications << ",\n";
+    j << "    \"copyPropagations\": " << stats.copyPropagations << ",\n";
+    j << "    \"commonSubexprElims\": " << stats.commonSubexprElims << ",\n";
+    j << "    \"tempCoalesces\": " << stats.tempCoalesces << ",\n";
+    j << "    \"deadCodeElims\": " << stats.deadCodeElims << ",\n";
+    j << "    \"controlFlowCleanups\": " << stats.controlFlowCleanups << "\n";
+    j << "  },\n";
+    j << "  \"instructions\": [\n";
+
+    for (size_t i = 0; i < optProg.instructions.size(); ++i) {
+        const auto& ins = optProg.instructions[i];
+        j << "    {\n";
+        j << "      \"op\": \"" << tacOpName(ins.op) << "\"";
+
+        auto field = [&](const std::string& key, const std::string& val) {
+            if (!val.empty())
+                j << ",\n      \"" << key << "\": \"" << jsonEscape(val) << "\"";
+        };
+
+        switch (ins.op) {
+            case TACOp::ASSIGN:
+                field("result", ins.result);
+                field("arg1",   ins.arg1);
+                break;
+            case TACOp::BINARY_OP:
+                field("result",   ins.result);
+                field("arg1",     ins.arg1);
+                field("operator", ins.extra);
+                field("arg2",     ins.arg2);
+                break;
+            case TACOp::ARRAY_READ:
+                field("result",    ins.result);
+                field("arrayName", ins.arg1);
+                field("index",     ins.arg2);
+                break;
+            case TACOp::ARRAY_WRITE:
+                field("arrayName", ins.result);
+                field("value",     ins.arg1);
+                field("index",     ins.arg2);
+                break;
+            case TACOp::LABEL:
+            case TACOp::GOTO:
+                field("label", ins.result);
+                break;
+            case TACOp::IF_GOTO:
+                field("arg1",  ins.arg1);
+                field("relop", ins.extra);
+                field("arg2",  ins.arg2);
+                field("label", ins.result);
+                break;
+            case TACOp::PRINT:
+                field("value", ins.arg1);
+                break;
+        }
+
+        j << "\n    }";
+        if (i + 1 < optProg.instructions.size()) j << ",";
+        j << "\n";
+    }
+    j << "  ]\n}\n";
+    return j.str();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // main()
 // ─────────────────────────────────────────────────────────────────────────────
 int main(int argc, char* argv[]) {
@@ -544,6 +669,29 @@ int main(int argc, char* argv[]) {
     try {
         writeFile(tacJsonPath, tacToJson(tacProg));
         std::cout << "[CodeGen] TAC JSON written to:  " << tacJsonPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    // ── 6. Optimized TAC Code Generation (Code Gen 2) ────────────────────────
+    TACOptimizer      tacOpt;
+    OptimizationStats optStats;
+    TACProgram        optProg = tacOpt.optimize(tacProg, &optStats);
+
+    fs::path optTacTextPath = outputRoot / "Optimized Intermediate Code" / (baseName + ".opt.tac");
+    try {
+        writeFile(optTacTextPath, optTacToText(optProg, tacProg.instructions.size(), optStats));
+        std::cout << "[CodeGen2] Optimized TAC text written to: " << optTacTextPath << "\n";
+    } catch (const std::exception& e) {
+        std::cerr << "[Error] " << e.what() << "\n";
+        return 1;
+    }
+
+    fs::path optTacJsonPath = outputRoot / "Optimized Intermediate Code" / (baseName + ".opt.tac.json");
+    try {
+        writeFile(optTacJsonPath, optTacToJson(optProg, tacProg.instructions.size(), optStats));
+        std::cout << "[CodeGen2] Optimized TAC JSON written to: " << optTacJsonPath << "\n";
     } catch (const std::exception& e) {
         std::cerr << "[Error] " << e.what() << "\n";
         return 1;
